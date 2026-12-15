@@ -11,6 +11,7 @@ on:
       - "assets/**"
       - "mk/**"
       - "agent/**"
+      - "tools/hack/speedhack/**"
       - "**.py"
   pull_request:
     branches:
@@ -20,6 +21,7 @@ on:
       - "assets/**"
       - "mk/**"
       - "agent/**"
+      - "tools/hack/speedhack/**"
       - "**.py"
   workflow_dispatch:
 
@@ -46,7 +48,7 @@ jobs:
         name: Check Luna Enable Status
         run: |
           # Read luna.enable from .conf, default to false if not found
-          luna_enable=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c.get('luna', 'enable', fallback='false').lower())")
+          luna_enable=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c.get('luna', 'enable', fallback='false').lower())")
           echo "luna_enable=$luna_enable" >> $GITHUB_OUTPUT
           echo "Luna build enabled: $luna_enable"
 
@@ -54,6 +56,35 @@ jobs:
       tag: ${{ steps.set_tag.outputs.tag }}
       is_release: ${{ steps.set_tag.outputs.is_release }}
       luna_enable: ${{ steps.check_luna.outputs.luna_enable }}
+
+  # Build the standalone speedhack worker consumed by MFAAvalonia's extension page
+  speedhack:
+    needs: meta
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install speedhack build dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller xspeedhack psutil pywin32
+
+      - name: Build speedhack worker
+        shell: bash
+        run: python tools/hack/speedhack/mk/build.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Speedhack-win-x64
+          path: |
+            tools/hack/speedhack/dist/maa_speedhack.exe
+            tools/hack/speedhack/dist/speedog.conf
 
   # Package Resources independently
   package-resources:
@@ -78,7 +109,7 @@ jobs:
           path: install/MaaGF1-Resource-*.zip
 
   install:
-    needs: meta
+    needs: [meta, speedhack]
     runs-on: windows-latest
     strategy:
       matrix:
@@ -102,7 +133,7 @@ jobs:
         shell: bash
         run: |
           # Parse INI file using Python for cross-platform compatibility
-          maafw_ver=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['check']['maafw'])")
+          maafw_ver=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['check']['maafw'])")
           echo "maafw_version=$maafw_ver" >> $GITHUB_OUTPUT
           echo "Target maafw version: $maafw_ver"
 
@@ -187,12 +218,23 @@ jobs:
           path: agent/dist
           key: agent-build-${{ matrix.os }}-${{ matrix.arch }}-${{ hashFiles('agent/**/*.py', 'agent/mk/*.py', 'agent/*.conf') }}
 
+      - name: Download Speedhack Worker
+        if: matrix.arch == 'x86_64'
+        uses: actions/download-artifact@v4
+        with:
+          name: Speedhack-win-x64
+          path: speedhack_pkg
+
       - name: Run Install Script
         shell: bash
         run: |
           # install.py will check if agent/dist exists (restored from cache)
           # If it exists, it skips the build process.
-          python ./mk/install.py ${{ needs.meta.outputs.tag }} --variant ${{ matrix.variant }}
+          SPEEDHACK_ARG=""
+          if [ "${{ matrix.arch }}" = "x86_64" ]; then
+            SPEEDHACK_ARG="--speedhack-dir speedhack_pkg"
+          fi
+          python ./mk/install.py ${{ needs.meta.outputs.tag }} --variant ${{ matrix.variant }} $SPEEDHACK_ARG
 
       - name: Generate Build Report
         shell: bash
@@ -250,8 +292,8 @@ jobs:
         id: config
         shell: bash
         run: |
-          repo=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['luna']['repo'])")
-          tag=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['luna']['tag'])")
+          repo=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['luna']['repo'])")
+          tag=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['luna']['tag'])")
           echo "repo=$repo" >> $GITHUB_OUTPUT
           echo "tag=$tag" >> $GITHUB_OUTPUT
           echo "Luna Config: Repo=$repo, Tag=$tag"

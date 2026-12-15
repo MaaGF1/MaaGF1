@@ -22,6 +22,7 @@ a = Analysis(
         'maa', 
         'maa.agent.agent_server',
         'maa.toolkit',
+        'requests',
         'my_reco',
         'action',
         'server',

@@ -19,6 +19,8 @@ def parse_args():
     parser.add_argument("version", help="Version tag (e.g., v1.0.0)")
     parser.add_argument("--variant", choices=["standard", "with-agent"], 
                         default="standard", help="Build variant")
+    parser.add_argument("--speedhack-dir",
+                        help="Directory containing prebuilt maa_speedhack.exe and speedog.conf")
     return parser.parse_args()
 
 def clean_install_dir():
@@ -137,6 +139,26 @@ def install_tools():
         print(f"Installing tools: {TOOLS_DIR}")
         shutil.copytree(TOOLS_DIR, DIST_DIR / "tools", dirs_exist_ok=True)
 
+
+def install_speedhack(speedhack_dir: str | None):
+    """Install the GUI-managed speedhack worker into the release package."""
+    if not speedhack_dir:
+        print("Speedhack worker not provided; skipping (GUI feature will show as unavailable).")
+        return
+
+    src = Path(speedhack_dir)
+    exe = src / "maa_speedhack.exe"
+    conf = src / "speedog.conf"
+    if not exe.is_file() or not conf.is_file():
+        print(f"Error: speedhack worker artifacts missing in {src} (need maa_speedhack.exe and speedog.conf)")
+        sys.exit(1)
+
+    dst = DIST_DIR / "speedhack"
+    dst.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(exe, dst / "maa_speedhack.exe")
+    shutil.copy2(conf, dst / "speedog.conf")
+    print(f"Installed speedhack worker: {dst}")
+
 def install_docs():
     for file_name in DOCS_FILES:
         src = PROJECT_ROOT / file_name
@@ -157,6 +179,7 @@ if __name__ == "__main__":
     install_resources(ver, variant)
     install_agent(variant)
     install_tools()
+    install_speedhack(args.speedhack_dir)
     install_docs()
     
     print(f"[OK] Installation completed successfully at: {DIST_DIR}")
