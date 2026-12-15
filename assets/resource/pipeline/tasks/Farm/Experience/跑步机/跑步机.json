@@ -122,41 +122,6 @@
 		"begin": [312, 660, 1, 1],
 		"end": [1223, 660, 1, 1],
 		"next": [
-			"跑步机_识别CHAP3",
-			"跑步机_点击跑步机关卡",
-			"跑步机_滑动到跑步机地图"
-		]
-	},
-	"跑步机_识别CHAP3": {
-		"recognition": "OCR",
-		"roi": [12, 261, 99, 56],
-		"expected": "CHAP3",
-		"action": "DoNothing",
-		"next": [
-			"跑步机_确认困难难度",
-			"跑步机_切换困难难度"
-		]
-	},
-	"跑步机_确认困难难度": {
-		"recognition": "OCR",
-		"roi": [18, 672, 220, 44],
-		"expected": ["困难"],
-		"action": "DoNothing",
-		"next": [
-			"跑步机_点击跑步机关卡",
-			"跑步机_滑动到跑步机地图"
-		]
-	},
-	"跑步机_切换困难难度": {
-		"recognition": "OCR",
-		"roi": [18, 672, 220, 44],
-		"expected": ["困难"],
-		"inverse": true,
-		"action": "Click",
-		"target": [18, 672, 220, 44],
-		"post_delay": 1000,
-		"next": [
-			"跑步机_确认困难难度",
 			"跑步机_点击跑步机关卡",
 			"跑步机_滑动到跑步机地图"
 		]
@@ -956,7 +921,6 @@
 		"roi": [131, 225, 127, 66],
 		"expected": "机动",
 		"action": "LongPress",
-		"target": [170, 255, 40, 30],
 		"post_delay": 500,
 		"duration": 50,
 		"next": [
@@ -969,7 +933,6 @@
 		"roi": [337, 266, 135, 36],
 		"expected": "坦克",
 		"action": "LongPress",
-		"target": [370, 265, 60, 30],
 		"post_delay": 500,
 		"duration": 50,
 		"next": [
@@ -982,7 +945,6 @@
 		"roi": [1106, 613, 112, 65],
 		"expected": "部署",
 		"action": "LongPress",
-		"target": [1145, 620, 50, 30],
 		"duration": 50,
 		"post_delay": 1000,
 		"next": [

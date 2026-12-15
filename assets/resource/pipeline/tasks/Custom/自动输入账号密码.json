@@ -4,7 +4,6 @@
 		"action": "DoNothing",
 		"timeout": 10000,
 		"next": [
-			"重启初始化_识别前线协议",
 			"自动输入_点击屏幕开始"
 		],
 		"on_error": [

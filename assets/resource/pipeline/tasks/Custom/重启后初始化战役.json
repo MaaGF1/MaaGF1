@@ -68,7 +68,7 @@
 	},
 	"重启初始化_确认全体出征": {
 		"recognition": "OCR",
-		"roi": [650, 460, 190, 70],
+		"roi": [800, 480, 160, 100],
 		"expected": "确定",
 		"action": "Click",
 		"post_delay": 10000,
@@ -174,30 +174,7 @@
 	"重启初始化_等待战斗": {
 		"recognition": "DirectHit",
 		"action": "DoNothing",
-		"pre_delay": 10000,
-		"next": [
-			"重启初始化_等待战斗_检测灭",
-			"重启初始化_等待战斗_未检测灭"
-		]
-	},
-	"重启初始化_等待战斗_检测灭": {
-		"recognition": "OCR",
-		"roi": [860, 674, 69, 45],
-		"expected": "灭",
-		"action": "LongPress",
-		"duration": 50,
-		"post_delay": 20000,
-		"next": [
-			"重启初始化_第五步判定"
-		]
-	},
-	"重启初始化_等待战斗_未检测灭": {
-		"recognition": "OCR",
-		"roi": [860, 674, 69, 45],
-		"expected": "灭",
-		"inverse": true,
-		"action": "DoNothing",
-		"post_delay": 30000,
+		"post_delay": 3000,
 		"next": [
 			"重启初始化_第五步判定"
 		]

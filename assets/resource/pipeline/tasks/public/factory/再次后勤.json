@@ -2,7 +2,7 @@
 	"后勤": {
 		"focus": {"Node.Recognition.Succeeded": "{后勤} 识别命中，准备开始执行"},
 		"recognition": "OCR",
-		"roi": [1030, 640, 250, 80],
+		"roi": [1002, 604, 277, 115],
 		"expected": ["全体出征", "Fu", "Ex"],
 		"action": "LongPress",
 		"duration": 15,
@@ -15,7 +15,7 @@
 	},
 	"后勤_确认": {
 		"recognition": "OCR",
-		"roi": [650, 460, 190, 70],
+		"roi": [732, 472, 82, 49],
 		"expected": ["确定", "OK"],
 		"action": "LongPress",
 		"duration": 10,

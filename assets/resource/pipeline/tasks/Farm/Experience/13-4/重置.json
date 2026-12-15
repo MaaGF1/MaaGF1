@@ -8,7 +8,8 @@
 		"rate_limit": 500,
 		"timeout": 600000,
 		"next": [
-			"134重置_WD_Loop_Feed"
+			"134重置_再次作战",
+			"[JumpBack]public_不中断计划"
 		]
 	},
 	"134重置_WD_Loop_Feed": {
@@ -17,8 +18,11 @@
 		"recognition": "DirectHit",
 		"action": "DoNothing",
 		"next": [
-			"134重置_再战连点2"
-		]
+			"134重置_再次作战",
+			"[JumpBack]public_不中断计划"
+		],
+		"timeout": 600000,
+		"rate_limit": 500
 	},
 	"134重置_第二回合提前再次作战": {
 		"recognition": "OCR",
@@ -29,7 +33,8 @@
 		"rate_limit": 500,
 		"timeout": 600000,
 		"next": [
-			"134重置_再战连点2"
+			"134重置_再次作战",
+			"[JumpBack]public_不中断计划"
 		]
 	},
 	"134重置_再次作战": {
@@ -155,19 +160,5 @@
 		"duration": 20,
 		"expected": ["再次作战"],
 		"rate_limit": 1000
-	},
-	"134重置_满仓停止_人形回收检测": {
-		"recognition": "OCR",
-		"roi": [194, 264, 897, 155],
-		"expected": ["人形回收"],
-		"action": "DoNothing",
-		"next": [
-			"134重置_满仓停止_结束"
-		]
-	},
-	"134重置_满仓停止_结束": {
-		"recognition": "DirectHit",
-		"action": "StopTask",
-		"next": []
 	}
 }

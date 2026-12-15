@@ -10,6 +10,14 @@ from pathlib import Path
 # Provide a root path reference
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
 
+# Windows CI runners default stdout to the legacy code page (cp1252/charmap),
+# which cannot encode controller names such as "桌面端-后台点击(需Luna)".
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 def parse_args():
     parser = argparse.ArgumentParser(description="MaaGFL Runtime Replacer (Luna Build)")
     parser.add_argument("--base", required=True, help="Path to the base GUI directory (unzipped)")
@@ -71,9 +79,21 @@ def update_interface_json(base_dir: Path):
         if "controller" in data and isinstance(data["controller"], list):
             for ctrl in data["controller"]:
                 if ctrl.get("type") == "Win32" and "win32" in ctrl:
-                    print("Found Win32 controller configuration. Updating mouse/keyboard to 4.")
-                    ctrl["win32"]["mouse"] = 4
-                    ctrl["win32"]["keyboard"] = 4
+                    win32 = ctrl["win32"]
+                    # 只处理未显式配置输入方式的 controller。
+                    # 显式配置（如 mouse="Seize" 的抢占式、或 mouse=4 的后台点击）
+                    # 已在 interface.json 中按需设定，构建 Luna 变体时不得覆盖，
+                    # 否则 GUI 里两种方式的选择会失效。
+                    if "mouse" in win32 or "keyboard" in win32:
+                        print("Controller '%s' has explicit mouse/keyboard config, keeping as-is."
+                              % ctrl.get("name", "<unnamed>"))
+                        found = True
+                        continue
+                    print("Found Win32 controller '%s' without input method. "
+                          "Updating mouse/keyboard to 4 (PostMessage)."
+                          % ctrl.get("name", "<unnamed>"))
+                    win32["mouse"] = 4
+                    win32["keyboard"] = 4
                     found = True
         
         if not found:
@@ -142,7 +162,9 @@ def main():
     # 3. Modify JSON
     update_interface_json(output_path)
     
-    # 4. Compile and append Luna executable
+    # 4. Compile and append Luna executable.
+    # MFAAvalonia 的“扩展功能”页会随 GUI 生命周期自动拉起/回收 luna.exe --daemon，
+    # 因此不再生成单独的启动/停止脚本。
     build_and_copy_luna_gui(output_path)
 
     print(f"[OK] Runtime replace completed. Output: {output_path}")

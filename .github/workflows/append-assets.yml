@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           # Read append.enable from .conf, default to false
-          append_enable=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c.get('append', 'enable', fallback='false').lower())")
+          append_enable=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c.get('append', 'enable', fallback='false').lower())")
           echo "append_enable=$append_enable" >> $GITHUB_OUTPUT
           echo "Append Assets Enabled: $append_enable"
 
@@ -49,11 +49,11 @@ jobs:
         id: config
         shell: bash
         run: |
-          logdog_repo=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['append']['logdog_repo'])")
-          logdog_tag=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['append']['logdog_tag'])")
+          logdog_repo=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['append']['logdog_repo'])")
+          logdog_tag=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['append']['logdog_tag'])")
           
-          docs_repo=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['append']['docs_repo'])")
-          docs_tag=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['append']['docs_tag'])")
+          docs_repo=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['append']['docs_repo'])")
+          docs_tag=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['append']['docs_tag'])")
           
           echo "logdog_repo=$logdog_repo" >> $GITHUB_OUTPUT
           echo "logdog_tag=$logdog_tag" >> $GITHUB_OUTPUT

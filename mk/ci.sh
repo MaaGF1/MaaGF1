@@ -58,8 +58,8 @@ case "$1" in
         # Requires env: GITHUB_TOKEN
         echo "Reading configuration..."
         
-        repo=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['install']['mfa_repo'])")
-        tag_conf=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['install']['mfa_tag'])")
+        repo=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['install']['mfa_repo'])")
+        tag_conf=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['install']['mfa_tag'])")
         
         output "mfa_repo" "$repo"
         output "config_mfa_tag" "$tag_conf" 

@@ -29,7 +29,7 @@ jobs:
         id: config
         run: |
           # Parse the INI file using python to ensure cross-platform compatibility
-          maafw_ver=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf'); print(c['check']['maafw'])")
+          maafw_ver=$(python -c "import configparser; c = configparser.ConfigParser(); c.read('mk/.conf', encoding='utf-8'); print(c['check']['maafw'])")
           echo "maafw_version=$maafw_ver" >> $GITHUB_OUTPUT
           echo "Target maafw version: $maafw_ver"
 

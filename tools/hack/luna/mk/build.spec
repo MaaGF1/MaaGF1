@@ -21,7 +21,6 @@ a = Analysis(
     ],
     hiddenimports=[
         'frida',
-        'tkinter',
     ],
     hookspath=[],
     hooksconfig={},
@@ -47,7 +46,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=False, # Set to False to hide background CMD window on Windows
-    disable_windowed_traceback=False,
+    disable_windowed_traceback=True,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
