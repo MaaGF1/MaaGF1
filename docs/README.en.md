@@ -23,6 +23,17 @@ MaaGF1 is an automation tool for the game "Girls' Frontline" based on [MaaFramew
 1. [CN Server](https://store.steampowered.com/app/3347970/_/) and its corresponding Epic version
 2. [US Server](https://store.steampowered.com/app/3887700/_/), partial functionality available
 
+### 2.3 Key Features
+
+- **Background click (Luna)**: enable "后台点击（Luna）" in **Settings → Extensions** (accept the experimental-feature disclaimer on first use), then select the "桌面端-后台点击(需Luna)" controller to run tasks while the game window is unfocused. The default Desktop controller keeps foreground clicking. While enabled, Luna takes over input control of the game window; do not operate the game manually during a task — control is returned after the task stops.
+- **Handle watchdog (auto-restart game)**: enable it in **Settings → Extensions** to monitor the game's handle count. When a threshold is reached, the task stops, the game and MaaGF1 restart, and the current task continues automatically. Requires running as administrator.
+- **Task folders**: the task list supports folder grouping.
+- **Extensions page**: manages experimental features such as background click (Luna) and the handle watchdog. They are disabled by default and require accepting the disclaimer before first use.
+- **Renamed executable & icon**: the main program is renamed to `MaaGF1.exe`, with the "丹德莱" icon used for the executable, window title bar and taskbar; the updater remains compatible with the old `MFAAvalonia.exe` name.
+- **Tasks & resources**: merged community fix packs, updated task resources and pipelines, and adjusted descriptions of some tasks.
+
+See [CHANGES.md](../CHANGES.md) and [Releases](https://github.com/MaaGF1/MaaGF1/releases) for the full changelog.
+
 ## 3. Other Tools
 
 1. [MaaGF1 Org](https://github.com/MaaGF1)
