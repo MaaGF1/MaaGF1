@@ -49,4 +49,6 @@ MaaGF1 是基于 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 的、�
 
 感谢所有参与开发、测试的贡献者和用户。
 
+特别感谢 **MaaGF1 开发交流群** 的各位群友：没有他们的反馈、测试与分享，就不会有这个版本。
+
 [![Contributors](https://contrib.rocks/image?repo=MaaGF1/MaaGF1&show_noncode=true)](https://github.com/MaaGF1/MaaGF1/graphs/contributors)
