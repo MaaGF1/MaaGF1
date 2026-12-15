@@ -5,20 +5,9 @@
 		"duration": 20,
 		"pre_delay": 1000,
 		"next": [
-			"134倍速适配_点击撤离"
+			"134倍速适配_检测2队弹药满"
 		],
 		"timeout": 3000,
-		"on_error": [
-			"134战斗_点击补给"
-		]
-	},
-	"134倍速适配_检测补给成功入口": {
-		"recognition": "DirectHit",
-		"action": "DoNothing",
-		"timeout": 3000,
-		"next": [
-			"134倍速适配_检测补给成功"
-		],
 		"on_error": [
 			"134战斗_点击补给"
 		]
@@ -76,10 +65,10 @@
 	},
 	"134倍速适配_点击确认撤离": {
 		"recognition": "OCR",
-		"roi": [600, 430, 300, 140],
+		"roi": [650, 455, 200, 80],
 		"expected": ["确定"],
 		"action": "LongPress",
-		"target": [750, 525, 1, 1],
+		"target": [750, 495, 1, 1],
 		"duration": 20,
 		"post_delay": 500,
 		"rate_limit": 500,
@@ -93,22 +82,6 @@
 		"action": "DoNothing",
 		"next": [
 			"134战斗_点击1队图标"
-		]
-	},
-	"134倍速适配_检测补给成功": {
-		"recognition": "TemplateMatch",
-		"roi": [80, 480, 220, 100],
-		"template": [
-			"combat/levelUp/13-4/supply_success_hud.png"
-		],
-		"threshold": 0.8,
-		"action": "DoNothing",
-		"timeout": 3000,
-		"next": [
-			"134倍速适配_点击2队单VV准备撤离"
-		],
-		"on_error": [
-			"134战斗_点击补给"
 		]
 	}
 }

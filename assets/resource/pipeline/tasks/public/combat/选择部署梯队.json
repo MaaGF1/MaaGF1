@@ -38,9 +38,8 @@
 		]
 	},
 	"public梯队部署_检测梯队人形": {
-		"recognition": "OCR",
+		"recognition": "DirectHit",
 		"roi": [150, 426, 186, 60],
-		"expected": "布伦·坦",
 		"next": [
 			"public梯队部署_确认部署"
 		]

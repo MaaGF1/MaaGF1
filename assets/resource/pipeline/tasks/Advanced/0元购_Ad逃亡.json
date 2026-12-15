@@ -70,7 +70,6 @@
 		"expected": "积核",
 		"action": "LongPress",
 		"duration": 20,
-		"target_offset": [20, 8, -40, -16],
 		"post_delay": 1000,
 		"next": [
 			"ad逃亡_识别卷积核",
