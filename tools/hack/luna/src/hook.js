@@ -3,10 +3,25 @@
 var State = {
 	mode: "inject", 
 	fakePos: { x: 0, y: 0 },
-	blockWheel: true,	// Default: Block physical wheel
+	hasFakePos: false,	// Only spoof after MAA explicitly syncs a position
+	spoofUntil: 0,		// Spoofing is only active briefly around MAA's injected input
+	wheelBlockUntil: 0,	// Block physical wheel only while MAA is actively driving
+	blockWheel: true,	// Allow disabling wheel blocking explicitly
 	pendingWheel: 0,	// Store fake wheel delta to inject
 	gameHwnd: null
 };
+
+// MAA sends MOVE right before posting the mouse messages. The game processes
+// those messages asynchronously on its UI thread, so keep the fake position
+// alive just long enough for them to be handled, then automatically fall back
+// to the real cursor. Without this, the hook permanently hijacks the game's
+// coordinates and the user cannot control the window after a task stops.
+var SPOOF_WINDOW_MS = 400;
+var WHEEL_BLOCK_WINDOW_MS = 1500;
+
+function isSpoofActive() {
+	return State.mode === "inject" && State.hasFakePos && Date.now() <= State.spoofUntil;
+}
 
 // --- Constants ---
 var RIM_TYPEMOUSE = 0;
@@ -38,7 +53,7 @@ function debug_hook() {
 			onLeave: function(retval) {
 			if (retval.toInt32() === 0) return;
 				try {
-					if (State.mode === "inject") {
+					if (isSpoofActive()) {
 						this.lpPoint.writeS32(parseInt(State.fakePos.x));
 						this.lpPoint.add(4).writeS32(parseInt(State.fakePos.y));
 					}
@@ -54,7 +69,7 @@ function debug_hook() {
 			onLeave: function(retval) {
 				if (retval.toInt32() === 0) return;
 				try {
-					if (State.mode === "inject") {
+					if (isSpoofActive()) {
 						this.lpPoint.writeS32(parseInt(State.fakePos.x));
 						this.lpPoint.add(4).writeS32(parseInt(State.fakePos.y));
 					}
@@ -92,14 +107,25 @@ function debug_hook() {
 								
 								// 3. Consume the event
 								State.pendingWheel = 0;
+								State.wheelBlockUntil = Date.now() + WHEEL_BLOCK_WINDOW_MS;
 								
 								// send({type: 'info', payload: "Injected Wheel RawInput"});
 								return; // Skip the blocking logic below
 							}
 
-							// Block physical wheel logic (Original Logic)
-							if (State.blockWheel) {
-								var usButtonFlags = rawMousePtr.add(4).readU16();
+							var usButtonFlags = rawMousePtr.add(4).readU16();
+							var dx = rawMousePtr.add(12).readS32();
+							var dy = rawMousePtr.add(16).readS32();
+
+							// Real physical mouse activity: hand control back to the user
+							// immediately instead of waiting for the spoof timeout. MAA's
+							// next MOVE command re-arms spoofing for its own click.
+							if (usButtonFlags !== 0 || dx !== 0 || dy !== 0) {
+								State.spoofUntil = 0;
+							}
+
+							// Block physical wheel only while MAA is actively driving
+							if (State.blockWheel && Date.now() <= State.wheelBlockUntil) {
 								if ((usButtonFlags & RI_MOUSE_WHEEL) === RI_MOUSE_WHEEL) {
 									// Strip the wheel flag and zero the delta
 									rawMousePtr.add(4).writeU16(usButtonFlags & ~RI_MOUSE_WHEEL);
@@ -121,12 +147,30 @@ function debug_hook() {
 // ================= Message Processing =================
 recv(function onMessage(message) {
 	if (message.type === "UPDATE_POS") {
-		State.fakePos.x = message.x;
-		State.fakePos.y = message.y;
+		var fx = Number(message.x);
+		var fy = Number(message.y);
+		if (isFinite(fx) && isFinite(fy)) {
+			State.fakePos.x = fx;
+			State.fakePos.y = fy;
+			State.hasFakePos = true;
+			var now = Date.now();
+			State.spoofUntil = now + SPOOF_WINDOW_MS;
+			State.wheelBlockUntil = now + WHEEL_BLOCK_WINDOW_MS;
+		}
+		if (message.seq !== undefined && message.seq !== null) {
+			send({ type: 'ack', seq: message.seq });
+		}
+	}
+	else if (message.type === "RESET") {
+		// Explicitly drop spoofing/wheel blocking (e.g. task stopped)
+		State.spoofUntil = 0;
+		State.wheelBlockUntil = 0;
+		State.pendingWheel = 0;
 	}
 	else if (message.type === "SIMULATE_WHEEL") {
 		// Receive delta from Python
 		State.pendingWheel = message.delta;
+		State.wheelBlockUntil = Date.now() + WHEEL_BLOCK_WINDOW_MS;
 		// send({ type: 'info', payload: "Pending Wheel: " + message.delta });
 	}
 	else if (message.type === "SET_WHEEL") {
