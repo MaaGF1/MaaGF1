@@ -110,8 +110,6 @@ class LunaService:
 
     def _pipe_handler(self, msg):
         script = self.global_script
-        if not script:
-            return "ERR_NO_SCRIPT"
 
         try:
             parts = msg.split()
@@ -119,6 +117,14 @@ class LunaService:
                 return "ERR_EMPTY"
 
             cmd = parts[0]
+            if cmd == 'PING':
+                # Health check used by MaaGF1: answer as soon as the daemon's pipe
+                # is alive, even before the game is attached (script is None).
+                return "OK"
+
+            if not script:
+                return "ERR_NO_SCRIPT"
+
             if cmd == 'MOVE' and len(parts) == 3:
                 x, y = int(parts[1]), int(parts[2])
                 acked = self._update_pos(x, y)
@@ -137,6 +143,34 @@ class LunaService:
                 except Exception as e:
                     print(f"[!] Failed to post SIMULATE_WHEEL: {e}")
                 return "OK" if acked else "ERR_ACK_TIMEOUT"
+
+            elif cmd == 'LOCK':
+                # MAA task started / heartbeat: keep coordinate spoofing active and
+                # ignore physical mouse input inside the game process only.
+                try:
+                    script.post({'type': 'LOCK'})
+                except Exception as e:
+                    print(f"[!] Failed to post LOCK: {e}")
+                    return "ERR_POST"
+                return "OK"
+
+            elif cmd == 'UNLOCK':
+                # MAA task ended / stopped: immediately restore normal game input.
+                try:
+                    script.post({'type': 'UNLOCK'})
+                except Exception as e:
+                    print(f"[!] Failed to post UNLOCK: {e}")
+                    return "ERR_POST"
+                return "OK"
+
+            elif cmd == 'RESET':
+                # Manual reclaim: drop lock, spoofing and wheel blocking completely.
+                try:
+                    script.post({'type': 'RESET'})
+                except Exception as e:
+                    print(f"[!] Failed to post RESET: {e}")
+                    return "ERR_POST"
+                return "OK"
 
             else:
                 return "ERR_INVALID_CMD"

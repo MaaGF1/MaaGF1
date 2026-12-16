@@ -4,23 +4,30 @@ var State = {
 	mode: "inject", 
 	fakePos: { x: 0, y: 0 },
 	hasFakePos: false,	// Only spoof after MAA explicitly syncs a position
-	spoofUntil: 0,		// Spoofing is only active briefly around MAA's injected input
+	spoofUntil: 0,		// Spoofing is active briefly around MAA's injected input (when unlocked)
+	lockUntil: 0,		// Task lock: MAA sends LOCK heartbeat while a task is running
 	wheelBlockUntil: 0,	// Block physical wheel only while MAA is actively driving
 	blockWheel: true,	// Allow disabling wheel blocking explicitly
 	pendingWheel: 0,	// Store fake wheel delta to inject
 	gameHwnd: null
 };
 
-// MAA sends MOVE right before posting the mouse messages. The game processes
-// those messages asynchronously on its UI thread, so keep the fake position
-// alive just long enough for them to be handled, then automatically fall back
-// to the real cursor. Without this, the hook permanently hijacks the game's
-// coordinates and the user cannot control the window after a task stops.
+// MAA sends MOVE right before posting the mouse messages. When no task lock is
+// active, keep the fake position alive just long enough for the game UI thread
+// to handle those messages, then fall back to the real cursor.
+// While a task is running MAA sends a LOCK heartbeat, so spoofing stays active
+// for the whole task and physical mouse activity is ignored; UNLOCK or a
+// missed heartbeat (TTL) restores normal user control automatically.
 var SPOOF_WINDOW_MS = 400;
 var WHEEL_BLOCK_WINDOW_MS = 1500;
+var LOCK_TTL_MS = 2000;
+
+function isLocked() {
+	return State.mode === "inject" && Date.now() <= State.lockUntil;
+}
 
 function isSpoofActive() {
-	return State.mode === "inject" && State.hasFakePos && Date.now() <= State.spoofUntil;
+	return State.mode === "inject" && State.hasFakePos && (Date.now() <= State.spoofUntil || isLocked());
 }
 
 // --- Constants ---
@@ -117,19 +124,28 @@ function debug_hook() {
 							var dx = rawMousePtr.add(12).readS32();
 							var dy = rawMousePtr.add(16).readS32();
 
-							// Real physical mouse activity: hand control back to the user
-							// immediately instead of waiting for the spoof timeout. MAA's
-							// next MOVE command re-arms spoofing for its own click.
-							if (usButtonFlags !== 0 || dx !== 0 || dy !== 0) {
-								State.spoofUntil = 0;
-							}
+							if (isLocked()) {
+								// Task lock: suppress physical mouse movement/buttons/wheel in the
+								// game process only, so the user can keep using the computer.
+								rawMousePtr.add(4).writeU16(0);
+								rawMousePtr.add(6).writeU16(0);
+								rawMousePtr.add(12).writeS32(0);
+								rawMousePtr.add(16).writeS32(0);
+							} else {
+								// Real physical mouse activity: hand control back to the user
+								// immediately instead of waiting for the spoof timeout. MAA's
+								// next MOVE command re-arms spoofing for its own click.
+								if (usButtonFlags !== 0 || dx !== 0 || dy !== 0) {
+									State.spoofUntil = 0;
+								}
 
-							// Block physical wheel only while MAA is actively driving
-							if (State.blockWheel && Date.now() <= State.wheelBlockUntil) {
-								if ((usButtonFlags & RI_MOUSE_WHEEL) === RI_MOUSE_WHEEL) {
-									// Strip the wheel flag and zero the delta
-									rawMousePtr.add(4).writeU16(usButtonFlags & ~RI_MOUSE_WHEEL);
-									rawMousePtr.add(6).writeU16(0);
+								// Block physical wheel only while MAA is actively driving
+								if (State.blockWheel && Date.now() <= State.wheelBlockUntil) {
+									if ((usButtonFlags & RI_MOUSE_WHEEL) === RI_MOUSE_WHEEL) {
+										// Strip the wheel flag and zero the delta
+										rawMousePtr.add(4).writeU16(usButtonFlags & ~RI_MOUSE_WHEEL);
+										rawMousePtr.add(6).writeU16(0);
+									}
 								}
 							}
 						}
@@ -161,8 +177,14 @@ recv(function onMessage(message) {
 			send({ type: 'ack', seq: message.seq });
 		}
 	}
-	else if (message.type === "RESET") {
-		// Explicitly drop spoofing/wheel blocking (e.g. task stopped)
+	else if (message.type === "LOCK") {
+		// Task running: keep spoofing active and ignore physical mouse input
+		State.lockUntil = Date.now() + LOCK_TTL_MS;
+		State.wheelBlockUntil = Date.now() + WHEEL_BLOCK_WINDOW_MS;
+	}
+	else if (message.type === "UNLOCK" || message.type === "RESET") {
+		// Task stopped / MAA exited: drop lock, spoofing and wheel blocking
+		State.lockUntil = 0;
 		State.spoofUntil = 0;
 		State.wheelBlockUntil = 0;
 		State.pendingWheel = 0;
